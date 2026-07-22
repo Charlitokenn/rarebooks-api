@@ -38,6 +38,7 @@ export async function provisionOrgStorage(
       headers: { ...authHeaders, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         scopes: ['storage:read', 'storage:write'],
+        principal_type: 'user',
         name: `org-${orgId}`,
       }),
     },
