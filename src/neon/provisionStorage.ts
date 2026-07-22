@@ -13,7 +13,7 @@ export interface OrgStorageMeta {
 
 interface CredentialResponse {
   token_id: string; // maps to S3 accessKeyId - deliberately not named that by Neon's API
-  s3_secret_access_key: string; // maps to S3 secretAccessKey.
+  s3_secret_access_key: string; // maps to S3 secretAccessKey
 }
 
 interface StorageInfoResponse {

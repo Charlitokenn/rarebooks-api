@@ -23,7 +23,6 @@ interface NeonCreateProjectResponse {
 
 export async function provisionNeonProject(
     env: Env,
-    orgId: string,
     slug: string): Promise<ProvisionedProject> {
   const res = await fetch(`${NEON_API_BASE}/projects`, {
     method: 'POST',

@@ -17,7 +17,7 @@ interface ClerkOrgCreatedEvent {
 function defaultTrialEnd(): string {
   const d = new Date();
   // Matches AppConfig.trial.localDuration on rarebooks-site today - worth wiring this to
-  // read from one shared source of truth later rather than two numbers that can drift
+  // read from one shared source of truth later rather than two numbers that can drift.
   d.setDate(d.getDate() + 14);
   return d.toISOString();
 }
@@ -48,7 +48,7 @@ export async function handleClerkWebhook(req: Request, env: Env): Promise<Respon
   const org = evt.data;
 
   try {
-    const { projectId, branchId, connectionUri } = await provisionNeonProject(env, org.id, org.slug);
+    const { projectId, branchId, connectionUri } = await provisionNeonProject(env, org.slug);
     await runInitialMigration(connectionUri);
     const storage = await provisionOrgStorage(env, projectId, branchId, org.id);
 
