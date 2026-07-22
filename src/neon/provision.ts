@@ -37,7 +37,7 @@ export async function provisionNeonProject(
         // Object Storage (Phase 1.6) is currently us-east-2-only, so both DB and storage
         // live there for now rather than optimizing DB latency to Tanzania in isolation.
         // Revisit if Neon expands Object Storage's region list, or if this Worker->Neon
-        // latency turns out to matter more than expected once you're testing against it.
+        // latency turns out to matter more than expected once you're testing against it
         region_id: 'aws-us-east-2',
         pg_version: 17,
       },

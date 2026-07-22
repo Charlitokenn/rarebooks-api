@@ -17,7 +17,7 @@ interface ClerkOrgCreatedEvent {
 function defaultTrialEnd(): string {
   const d = new Date();
   // Matches AppConfig.trial.localDuration on rarebooks-site today - worth wiring this to
-  // read from one shared source of truth later rather than two numbers that can drift.
+  // read from one shared source of truth later rather than two numbers that can drift
   d.setDate(d.getDate() + 14);
   return d.toISOString();
 }
