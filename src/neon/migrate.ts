@@ -1,5 +1,5 @@
 import { Client } from '@neondatabase/serverless';
-import { SCHEMA_SQL } from '../db/schema.sql';
+import { SCHEMA_SQL } from '../db/schemaSql';
 
 export async function runInitialMigration(connectionUri: string): Promise<void> {
   const client = new Client(connectionUri);
