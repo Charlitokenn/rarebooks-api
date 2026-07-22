@@ -48,9 +48,9 @@ export async function handleClerkWebhook(req: Request, env: Env): Promise<Respon
   const org = evt.data;
 
   try {
-    const { projectId, branchId, connectionUri } = await provisionNeonProject(env, org.id, org.slug);
+    const { projectId, branchId, connectionUri } = await provisionNeonProject(env, org.slug);
     await runInitialMigration(connectionUri);
-    const storage = await provisionOrgStorage(env, projectId, branchId, org.id);
+    const storage = await provisionOrgStorage(env, projectId, branchId, org.id, org.slug);
 
     const clerk = createClerkClient({ secretKey: env.CLERK_SECRET_KEY });
     await clerk.organizations.updateOrganizationMetadata(org.id, {

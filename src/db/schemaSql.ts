@@ -1,7 +1,7 @@
 // AUTO-GENERATED - do not hand-edit.
 // Produced by running `npm run db:generate-schema` inside the rarebooks (Electron) repo
 // (scripts/generatePostgresSchema.ts) and copying the output here. Regenerate and re-copy
-// whenever schemas/app/*.json or custom/schemas/*.json change.
+// whenever schemas/app/*.json or custom/schemas/*.json change
 
 export const SCHEMA_SQL = `
 -- Generated from 74 fyo schemas (22 child tables) -- do not hand-edit, regenerate instead
