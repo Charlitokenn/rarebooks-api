@@ -9,7 +9,7 @@ interface ClerkOrgCreatedEvent {
   type: string;
   data: {
     id: string;
-    name: string;
+    slug: string;
     public_metadata?: Record<string, unknown>;
   };
 }
@@ -48,7 +48,7 @@ export async function handleClerkWebhook(req: Request, env: Env): Promise<Respon
   const org = evt.data;
 
   try {
-    const { projectId, branchId, connectionUri } = await provisionNeonProject(env, org.id);
+    const { projectId, branchId, connectionUri } = await provisionNeonProject(env, org.id, org.slug);
     await runInitialMigration(connectionUri);
     const storage = await provisionOrgStorage(env, projectId, branchId, org.id);
 

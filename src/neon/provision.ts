@@ -22,9 +22,9 @@ interface NeonCreateProjectResponse {
 }
 
 export async function provisionNeonProject(
-  env: Env,
-  orgId: string,
-): Promise<ProvisionedProject> {
+    env: Env,
+    orgId: string,
+    slug: string): Promise<ProvisionedProject> {
   const res = await fetch(`${NEON_API_BASE}/projects`, {
     method: 'POST',
     headers: {
@@ -33,7 +33,7 @@ export async function provisionNeonProject(
     },
     body: JSON.stringify({
       project: {
-        name: `rarebooks-${orgId}`,
+        name: `rarebooks-${slug}`,
         // Object Storage (Phase 1.6) is currently us-east-2-only, so both DB and storage
         // live there for now rather than optimizing DB latency to Tanzania in isolation.
         // Revisit if Neon expands Object Storage's region list, or if this Worker->Neon
