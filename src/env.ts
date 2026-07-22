@@ -1,0 +1,5 @@
+export interface Env {
+  CLERK_SECRET_KEY: string;
+  CLERK_WEBHOOK_SECRET: string;
+  NEON_API_KEY: string;
+}

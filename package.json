@@ -1,0 +1,25 @@
+{
+  "name": "rarebooks-api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "db:generate-schema": "tsx scripts/generatePostgresSchema.ts"
+  },
+  "dependencies": {
+    "hono": "^4.12.31",
+    "@clerk/backend": "^3.12.0",
+    "svix": "^1.98.0",
+    "@neondatabase/serverless": "^1.1.0",
+    "@aws-sdk/client-s3": "^3.1092.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.113.0",
+    "typescript": "^7.0.2",
+    "tsx": "^4.23.1",
+    "@cloudflare/workers-types": "^5.20260721.1"
+  }
+}

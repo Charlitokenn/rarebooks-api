@@ -1,0 +1,15 @@
+name = "rarebooks-api"
+main = "src/index.ts"
+compatibility_date = "2026-07-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Phase 1 only needs secrets (never committed - set via `wrangler secret put`):
+#   CLERK_SECRET_KEY       - from the Clerk Dashboard, same app rarebooks-site already uses
+#   CLERK_WEBHOOK_SECRET   - generated when you register the webhook endpoint, step 6 below
+#   NEON_API_KEY            - from the Neon Console -> Account settings -> API keys
+#
+# Phase 2 will add a KV namespace binding here for caching org metadata per-request -
+# not needed yet for the webhook-only scope of Phase 1.
+
+[observability]
+enabled = true
