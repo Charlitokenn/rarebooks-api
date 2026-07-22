@@ -1,4 +1,4 @@
-import { S3Client, CreateBucketCommand } from '@aws-sdk/client-s3';
+import { S3mini } from 's3mini';
 import type { Env } from '../env';
 
 const NEON_API_BASE = 'https://console.neon.tech/api/v2';
@@ -23,25 +23,25 @@ interface StorageInfoResponse {
 }
 
 export async function provisionOrgStorage(
-  env: Env,
-  projectId: string,
-  branchId: string,
-  orgId: string,
-): Promise<OrgStorageMeta> {
+    env: Env,
+    projectId: string,
+    branchId: string,
+    orgId: string,
+    slug: string): Promise<OrgStorageMeta> {
   const authHeaders = { Authorization: `Bearer ${env.NEON_API_KEY}` };
 
   // 1. Create a storage credential scoped to this org's branch.
   const credRes = await fetch(
-    `${NEON_API_BASE}/projects/${projectId}/branches/${branchId}/credentials`,
-    {
-      method: 'POST',
-      headers: { ...authHeaders, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        scopes: ['storage:read', 'storage:write'],
-        principal_type: 'user',
-        name: `org-${orgId}`,
-      }),
-    },
+      `${NEON_API_BASE}/projects/${projectId}/branches/${branchId}/credentials`,
+      {
+        method: 'POST',
+        headers: { ...authHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scopes: ['storage:read', 'storage:write'],
+          principal_type: 'user',
+          name: `org-${orgId}`,
+        }),
+      },
   );
   if (!credRes.ok) {
     throw new Error(`Neon storage credential creation failed (${credRes.status}): ${await credRes.text()}`);
@@ -50,8 +50,8 @@ export async function provisionOrgStorage(
 
   // 2. Look up this branch's S3-compatible endpoint/region.
   const storageRes = await fetch(
-    `${NEON_API_BASE}/projects/${projectId}/branches/${branchId}/storage`,
-    { headers: authHeaders },
+      `${NEON_API_BASE}/projects/${projectId}/branches/${branchId}/storage`,
+      { headers: authHeaders },
   );
   if (!storageRes.ok) {
     throw new Error(`Neon storage info lookup failed (${storageRes.status}): ${await storageRes.text()}`);
@@ -61,17 +61,22 @@ export async function provisionOrgStorage(
   // 3. Create one private bucket for this org's attachments (item photos, receipts, etc.)
   //    Clerk org IDs (e.g. "org_2abc...") are already lowercase/DNS-safe, so this is a
   //    valid S3 bucket name as-is.
-  const neonBucket = `org-${orgId}-attachments`;
-  const s3 = new S3Client({
+  const neonBucket = `org-${slug}-attachments`;
+
+  // s3mini (not @aws-sdk/client-s3): the AWS SDK's XML response parser has an unresolved
+  // upstream bug (aws/aws-sdk-js-v3#7375) where bundlers resolve its browser build, which
+  // hard-references `DOMParser` - not available in the Workers runtime, so every S3 call
+  // throws `ReferenceError: DOMParser is not defined`. s3mini is zero-dependency, built
+  // for edge runtimes, and Cloudflare's own docs point at it for exactly this case.
+  // It takes a single bucket-scoped endpoint URL rather than a separate Bucket param.
+  const baseEndpoint = storage.s3_endpoint.replace(/\/+$/, '');
+  const s3 = new S3mini({
     region: storage.region,
-    endpoint: storage.s3_endpoint,
-    forcePathStyle: storage.force_path_style,
-    credentials: {
-      accessKeyId: cred.token_id,
-      secretAccessKey: cred.s3_secret_access_key,
-    },
+    endpoint: `${baseEndpoint}/${neonBucket}`,
+    accessKeyId: cred.token_id,
+    secretAccessKey: cred.s3_secret_access_key,
   });
-  await s3.send(new CreateBucketCommand({ Bucket: neonBucket }));
+  await s3.createBucket();
 
   return {
     neonBucket,
