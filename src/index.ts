@@ -1,14 +1,50 @@
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 import type { Env } from './env';
 import { handleClerkWebhook } from './routes/webhooks/clerk';
+import { clerkAuth } from './auth/clerk';
+import { PgDatabase } from './db/pg';
 
-// Phase 1 scope only: provisioning. The full /api/db/* surface (Phase 2), billing routes
-// (Phase 6), and attachment upload/read routes (Phase 1.6's other half) get added to this
-// same app in later phases - this file will grow, this isn't the final shape
-const app = new Hono<{ Bindings: Env }>();
+// Phase 6 (billing/ClickPesa routes + the scheduled() cron export) isn't wired in yet -
+// this file grows again when that phase starts.
+type Vars = { userId: string; orgId: string; neonConnectionUri: string };
+const app = new Hono<{ Bindings: Env; Variables: Vars }>();
 
 app.get('/health', (c) => c.json({ ok: true }));
 
 app.post('/webhooks/clerk', (c) => handleClerkWebhook(c.req.raw, c.env));
+
+// Local Vue dev (Phase 3) will run on localhost - add it here temporarily while building
+// against `vite dev`, then drop it once app.rarebooks.cc is the only real caller (Phase 7a).
+app.use(
+  '/api/*',
+  cors({
+    origin: ['https://app.rarebooks.cc', 'http://localhost:5173'],
+    credentials: true,
+  }),
+);
+app.use('/api/*', clerkAuth);
+
+app.post('/api/db/call', async (c) => {
+  const { method, args } = await c.req.json<{ method: string; args: unknown[] }>();
+
+  const allowed = [
+    'insert', 'get', 'getAll', 'getSingleValues', 'rename',
+    'update', 'delete', 'deleteAll', 'exists',
+  ];
+  if (!allowed.includes(method)) {
+    return c.json({ error: { name: 'InvalidMethod', message: method } }, 400);
+  }
+
+  const db = new PgDatabase(c.get('neonConnectionUri'));
+  try {
+    const data = await (db as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[method](...args);
+    return c.json({ data });
+  } catch (err) {
+    return c.json({ error: { name: 'DatabaseError', message: (err as Error).message } }, 500);
+  } finally {
+    c.executionCtx.waitUntil(db.close());
+  }
+});
 
 export default app;
