@@ -3,7 +3,7 @@ import { cors } from 'hono/cors';
 import type { Env } from './env';
 import { handleClerkWebhook } from './routes/webhooks/clerk';
 import { clerkAuth } from './auth/clerk';
-import { PgDatabase } from './db/pg';
+import { PgDatabase, validateIdentifier } from './db/pg';
 
 // Phase 6 (billing/ClickPesa routes + the scheduled() cron export) isn't wired in yet -
 // this file grows again when that phase starts.
@@ -36,12 +36,28 @@ app.post('/api/db/call', async (c) => {
     return c.json({ error: { name: 'InvalidMethod', message: method } }, 400);
   }
 
+  if (!Array.isArray(args)) {
+    return c.json({ error: { name: 'InvalidArgs', message: 'args must be an array' } }, 400);
+  }
+
+  // Methods that take a schemaName/table identifier as args[0] need validation
+  const methodsWithSchemaArg = [
+    'insert', 'get', 'getAll', 'rename', 'update', 'delete', 'deleteAll', 'exists',
+  ];
+  if (methodsWithSchemaArg.includes(method)) {
+    const schemaName = args[0];
+    if (typeof schemaName !== 'string' || !validateIdentifier(schemaName)) {
+      return c.json({ error: { name: 'InvalidIdentifier', message: 'Invalid schema/table identifier' } }, 400);
+    }
+  }
+
   const db = new PgDatabase(c.get('neonConnectionUri'));
   try {
     const data = await (db as unknown as Record<string, (...a: unknown[]) => Promise<unknown>>)[method](...args);
     return c.json({ data });
   } catch (err) {
-    return c.json({ error: { name: 'DatabaseError', message: (err as Error).message } }, 500);
+    console.error('Database operation failed:', err);
+    return c.json({ error: { name: 'DatabaseError', message: 'An error occurred while processing your request' } }, 500);
   } finally {
     c.executionCtx.waitUntil(db.close());
   }

@@ -45,6 +45,9 @@ export async function clerkAuth(c: Context<{ Bindings: Env; Variables: Vars }>, 
       neonConnectionUri: org.privateMetadata.neonConnectionUri as string,
       subscriptionStatus: org.publicMetadata?.subscriptionStatus as string,
     };
+    if (!orgMeta.neonConnectionUri) {
+      return c.json({ error: 'Organization is still being provisioned, try again shortly' }, 503);
+    }
     await c.env.ORG_META_CACHE.put(cacheKey, JSON.stringify(orgMeta), { expirationTtl: 300 });
   }
 

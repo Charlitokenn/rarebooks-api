@@ -12,6 +12,14 @@ export interface GetAllOptions {
   order?: 'asc' | 'desc';
 }
 
+/**
+ * Validates SQL identifiers (table/schema names, column names) to prevent SQL injection.
+ * Allows alphanumeric characters, underscores, and spaces (fyo uses spaces in field names).
+ */
+export function validateIdentifier(identifier: string): boolean {
+  return /^[a-zA-Z0-9_ ]+$/.test(identifier);
+}
+
 // Translates fyo's QueryFilter shape (utils/db/types.ts in the rarebooks repo) into a
 // parameterized WHERE clause. fyo filters look like: { status: 'Unpaid' },
 // { amount: ['>', 100] }, { name: ['in', ['a', 'b']] }, { name: ['like', '%foo%'] }
@@ -21,6 +29,9 @@ function buildWhere(filters: Record<string, unknown> | undefined, startIdx: numb
   let i = startIdx;
 
   for (const [field, condition] of Object.entries(filters ?? {})) {
+    if (!validateIdentifier(field)) {
+      throw new Error(`Invalid filter field identifier: ${field}`);
+    }
     if (!Array.isArray(condition)) {
       clauses.push(`"${field}" = $${i++}`);
       values.push(condition);
@@ -68,7 +79,15 @@ export class PgTransaction {
   constructor(private client: PoolClient) {}
 
   async insert(schemaName: string, fieldValueMap: UnknownMap): Promise<UnknownMap> {
+    if (!validateIdentifier(schemaName)) {
+      throw new Error(`Invalid schema identifier: ${schemaName}`);
+    }
     const cols = Object.keys(fieldValueMap);
+    for (const col of cols) {
+      if (!validateIdentifier(col)) {
+        throw new Error(`Invalid column identifier: ${col}`);
+      }
+    }
     const placeholders = cols.map((_, i) => `$${i + 1}`);
     const { rows } = await this.client.query(
       `insert into "${schemaName}" (${cols.map((c) => `"${c}"`).join(',')})
@@ -79,8 +98,16 @@ export class PgTransaction {
   }
 
   async update(schemaName: string, fieldValueMap: UnknownMap): Promise<void> {
+    if (!validateIdentifier(schemaName)) {
+      throw new Error(`Invalid schema identifier: ${schemaName}`);
+    }
     const { name, ...rest } = fieldValueMap as { name: string; [k: string]: unknown };
     const cols = Object.keys(rest);
+    for (const col of cols) {
+      if (!validateIdentifier(col)) {
+        throw new Error(`Invalid column identifier: ${col}`);
+      }
+    }
     const setClause = cols.map((c, i) => `"${c}" = $${i + 2}`).join(',');
     await this.client.query(
       `update "${schemaName}" set ${setClause} where "name" = $1`,
@@ -101,7 +128,15 @@ export class PgDatabase {
   }
 
   async insert(schemaName: string, fieldValueMap: UnknownMap): Promise<UnknownMap> {
+    if (!validateIdentifier(schemaName)) {
+      throw new Error(`Invalid schema identifier: ${schemaName}`);
+    }
     const cols = Object.keys(fieldValueMap);
+    for (const col of cols) {
+      if (!validateIdentifier(col)) {
+        throw new Error(`Invalid column identifier: ${col}`);
+      }
+    }
     const placeholders = cols.map((_, i) => `$${i + 1}`);
     const { rows } = await this.pool.query(
       `insert into "${schemaName}" (${cols.map((c) => `"${c}"`).join(',')})
@@ -112,6 +147,16 @@ export class PgDatabase {
   }
 
   async get(schemaName: string, name: string, fields?: string | string[]): Promise<UnknownMap> {
+    if (!validateIdentifier(schemaName)) {
+      throw new Error(`Invalid schema identifier: ${schemaName}`);
+    }
+    if (Array.isArray(fields)) {
+      for (const field of fields) {
+        if (!validateIdentifier(field)) {
+          throw new Error(`Invalid field identifier: ${field}`);
+        }
+      }
+    }
     const select = Array.isArray(fields) ? fields.map((f) => `"${f}"`).join(',') : '*';
     const { rows } = await this.pool.query(
       `select ${select} from "${schemaName}" where "name" = $1`,
@@ -121,6 +166,19 @@ export class PgDatabase {
   }
 
   async getAll(schemaName: string, options: GetAllOptions = {}): Promise<UnknownMap[]> {
+    if (!validateIdentifier(schemaName)) {
+      throw new Error(`Invalid schema identifier: ${schemaName}`);
+    }
+    if (options.fields) {
+      for (const field of options.fields) {
+        if (!validateIdentifier(field)) {
+          throw new Error(`Invalid field identifier: ${field}`);
+        }
+      }
+    }
+    if (options.orderBy && !validateIdentifier(options.orderBy)) {
+      throw new Error(`Invalid orderBy identifier: ${options.orderBy}`);
+    }
     const select = options.fields?.map((f) => `"${f}"`).join(',') ?? '*';
     const { where, values } = buildWhere(options.filters, 1);
     let sql = `select ${select} from "${schemaName}" ${where}`;
@@ -132,8 +190,16 @@ export class PgDatabase {
   }
 
   async update(schemaName: string, fieldValueMap: UnknownMap): Promise<void> {
+    if (!validateIdentifier(schemaName)) {
+      throw new Error(`Invalid schema identifier: ${schemaName}`);
+    }
     const { name, ...rest } = fieldValueMap as { name: string; [k: string]: unknown };
     const cols = Object.keys(rest);
+    for (const col of cols) {
+      if (!validateIdentifier(col)) {
+        throw new Error(`Invalid column identifier: ${col}`);
+      }
+    }
     const setClause = cols.map((c, i) => `"${c}" = $${i + 2}`).join(',');
     await this.pool.query(
       `update "${schemaName}" set ${setClause} where "name" = $1`,
@@ -142,10 +208,16 @@ export class PgDatabase {
   }
 
   async delete(schemaName: string, name: string): Promise<void> {
+    if (!validateIdentifier(schemaName)) {
+      throw new Error(`Invalid schema identifier: ${schemaName}`);
+    }
     await this.pool.query(`delete from "${schemaName}" where "name" = $1`, [name]);
   }
 
   async deleteAll(schemaName: string, filters: Record<string, unknown>): Promise<number> {
+    if (!validateIdentifier(schemaName)) {
+      throw new Error(`Invalid schema identifier: ${schemaName}`);
+    }
     const { where, values } = buildWhere(filters, 1);
     const { rowCount } = await this.pool.query(`delete from "${schemaName}" ${where}`, values);
     return rowCount ?? 0;
@@ -160,6 +232,9 @@ export class PgDatabase {
   }
 
   async rename(schemaName: string, oldName: string, newName: string): Promise<void> {
+    if (!validateIdentifier(schemaName)) {
+      throw new Error(`Invalid schema identifier: ${schemaName}`);
+    }
     await this.pool.query(
       `update "${schemaName}" set "name" = $1 where "name" = $2`,
       [newName, oldName],
