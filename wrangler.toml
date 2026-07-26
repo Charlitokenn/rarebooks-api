@@ -3,13 +3,18 @@ main = "src/index.ts"
 compatibility_date = "2026-07-01"
 compatibility_flags = ["nodejs_compat"]
 
-# Phase 1 only needs secrets (never committed - set via `wrangler secret put`):
+# Secrets (never committed - set via `wrangler secret put`):
 #   CLERK_SECRET_KEY       - from the Clerk Dashboard, same app rarebooks-site already uses
-#   CLERK_WEBHOOK_SECRET   - generated when you register the webhook endpoint, step 6 below
+#   CLERK_WEBHOOK_SECRET   - generated when you register the webhook endpoint
 #   NEON_API_KEY            - from the Neon Console -> Account settings -> API keys
-#
-# Phase 2 will add a KV namespace binding here for caching org metadata per-request -
-# not needed yet for the webhook-only scope of Phase 1.
+
+# Phase 2: caches org metadata (mainly the Neon connection string) per-request so /api/db/call
+# doesn't hit the Clerk Backend API on every single database operation. Create it once with:
+#   npx wrangler kv namespace create ORG_META_CACHE
+# then paste the printed `id` below.
+[[kv_namespaces]]
+binding = "ORG_META_CACHE"
+id = "f942f55bf36a42d48c6fc73b5b45be0d"
 
 [observability]
 enabled = true
