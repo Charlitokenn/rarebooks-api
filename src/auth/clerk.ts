@@ -63,3 +63,4 @@ export async function clerkAuth(c: Context<{ Bindings: Env; Variables: Vars }>, 
   c.set('neonConnectionUri', orgMeta.neonConnectionUri);
   await next();
 }
+
