@@ -14,7 +14,7 @@ compatibility_flags = ["nodejs_compat"]
 # then paste the printed `id` below.
 [[kv_namespaces]]
 binding = "ORG_META_CACHE"
-id = "REPLACE_WITH_THE_ID_WRANGLER_PRINTS"
+id = "f942f55bf36a42d48c6fc73b5b45be0d"
 
 [observability]
 enabled = true
